@@ -86,26 +86,24 @@ class RumiBackendEntrypoint(BackendEntrypoint):
                 bands, height, width = array.shape
                 t_coords = {}  # set time coords in DataArray?
                 for i, band_info in enumerate(info.bands):
-                    # e.g. 'B2, Blue, 496.6nm (S2A) / 492.1nm (S2B)'
-                    band_name, band_desc, band_wave = band_info.split(", ")
+                    # e.g. 'B2, Blue, 496.6nm (S2A) / 492.1nm (S2B)',
+                    #      'VH, vertical transmit, horizontal receive backscatter, dB'
+                    band_name, band_desc = band_info.split(", ", maxsplit=1)
                     data_vars[band_name] = xr.DataArray(
                         data=array[i],
                         dims=["y", "x"],
-                        attrs={
-                            "eo:common_name": band_desc.lower(),
-                            "eo:center_wavelength": band_wave,
-                        },
+                        attrs={"description": band_desc},
                     )
             case 4:
                 time, bands, height, width = array.shape
                 t_coords = {"time": pd.Series(info.time)}
                 for i, var_info in enumerate(info.bands):
                     # e.g. 't2m, 2 metre air temperature, K'
-                    var_name, var_desc, var_unit = var_info.split(", ")
+                    var_name, var_desc = var_info.split(", ", maxsplit=1)
                     data_vars[var_name] = xr.DataArray(
                         data=array[:, i],
                         dims=["time", "y", "x"],
-                        attrs={"description": var_desc, "unit": var_unit},
+                        attrs={"description": var_desc},
                     )
         # Height/Width coordinates
         try:
