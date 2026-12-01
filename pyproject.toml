@@ -9,7 +9,7 @@ authors = [{name = "cupy-xarray developers"}]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.14"
 classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: OS Independent",
@@ -18,6 +18,9 @@ dynamic = ["version"]
 dependencies = [
     "xarray>=2024.02.0",
 ]
+
+[project.entry-points."xarray.backends"]
+rumi = "cupy_xarray.rumi:RumiBackendEntrypoint"
 
 [project.optional-dependencies]
 
