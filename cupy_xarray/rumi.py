@@ -92,7 +92,10 @@ class RumiBackendEntrypoint(BackendEntrypoint):
                     data_vars[band_name] = xr.DataArray(
                         data=array[i],
                         dims=["y", "x"],
-                        attrs={"description": band_desc},
+                        attrs={
+                            "description": band_desc,
+                            "raster:sampling": ("point" if info.pixel_is_point else "area"),
+                        },
                     )
             case 4:
                 time, bands, height, width = array.shape
@@ -103,7 +106,10 @@ class RumiBackendEntrypoint(BackendEntrypoint):
                     data_vars[var_name] = xr.DataArray(
                         data=array[:, i],
                         dims=["time", "y", "x"],
-                        attrs={"description": var_desc},
+                        attrs={
+                            "description": var_desc,
+                            "raster:sampling": ("point" if info.pixel_is_point else "area"),
+                        },
                     )
         # Height/Width coordinates
         try:

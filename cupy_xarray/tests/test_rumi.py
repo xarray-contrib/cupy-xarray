@@ -47,6 +47,7 @@ def test_rumi_backend_open_dataset_sen2():
         assert ds.y.max() == 3952175.0
         assert ds.B2.attrs == {
             "description": "Blue, 496.6nm (S2A) / 492.1nm (S2B)",
+            "raster:sampling": "area",
         }
 
 
@@ -75,7 +76,8 @@ def test_rumi_backend_open_dataset_sen1():
         assert ds.y.min() == 0
         assert ds.y.max() == 511
         assert ds.VH.attrs == {
-            "description": "vertical transmit, horizontal receive backscatter, dB"
+            "description": "vertical transmit, horizontal receive backscatter, dB",
+            "raster:sampling": "area",
         }
 
 
@@ -107,4 +109,7 @@ def test_rumi_backend_open_dataarray_era5():
         assert da.x.max() == 1439
         assert da.y.min() == 0
         assert da.y.max() == 720
-        assert da.attrs == {"description": "2 metre air temperature, K"}
+        assert da.attrs == {
+            "description": "2 metre air temperature, K",
+            "raster:sampling": "area",
+        }
