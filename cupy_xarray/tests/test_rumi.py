@@ -19,11 +19,11 @@ def test_entrypoint():
     assert "rumi" in xr.backends.list_engines()
 
 
-def test_xarray_backend_open_dataarray_chw():
+def test_rumi_backend_open_dataset_bhw():
     """
-    Ensure that passing engine='rumi' to xarray.open_dataarray works to read a 3-D
-    (channels, height, width) rumi file (and its external header loaded as bytes) from a
-    http url.
+    Ensure that passing engine='rumi' to xarray.open_dataset works to read a 3-D
+    (bands, height, width) rumi file (and its external header loaded as bytes) from a
+    http url, with 4 bands loaded as separate data_vars.
     """
     header_url = (
         "https://data.source.coop/asterisk-labs/rumi-api-fixtures/headers/s2-00-chunky.header"
@@ -31,26 +31,31 @@ def test_xarray_backend_open_dataarray_chw():
     request = Request(url=header_url, headers={"User-Agent": "rumi-example"})
     header: bytes = urlopen(url=request).read()
 
-    with xr.open_dataarray(
+    with xr.open_dataset(
         filename_or_obj="https://data.source.coop/asterisk-labs/rumi-api-fixtures/data/s2-00-chunky.rumi",
         header=header,
         engine="rumi",
         device_id=0,
-    ) as da:
-        assert isinstance(da.data, cp.ndarray)
-        assert da.sizes == {"band": 4, "y": 512, "x": 512}
-        assert da.x.min() == 384425.0
-        assert da.x.max() == 389535.0
-        assert da.y.min() == 3947065.0
-        assert da.y.max() == 3952175.0
-        assert da.dtype == "uint16"
+    ) as ds:
+        assert isinstance(ds.to_array().data, cp.ndarray)
+        assert ds.to_array().dtype == "uint16"
+        assert ds.sizes == {"y": 512, "x": 512}
+        assert ds.data_vars.keys() == {"B2", "B3", "B4", "B8"}
+        assert ds.x.min() == 384425.0
+        assert ds.x.max() == 389535.0
+        assert ds.y.min() == 3947065.0
+        assert ds.y.max() == 3952175.0
+        assert ds.B2.attrs == {
+            "eo:common_name": "blue",
+            "eo:center_wavelength": "496.6nm (S2A) / 492.1nm (S2B)",
+        }
 
 
-def test_xarray_backend_open_dataarray_tchw():
+def test_rumi_backend_open_dataarray_tvhw():
     """
     Ensure that passing engine='rumi' to xarray.open_dataarray works to read a 4-D
-    (time, channels, height, width) rumi file (and its external header loaded as bytes)
-    from a http url.
+    (time, vars, height, width) rumi file (and its external header loaded as bytes)
+    from a http url, with the single 't2m' variable loaded.
     """
     header_url = (
         "https://data.source.coop/asterisk-labs/rumi-api-fixtures/headers/era5-t2m-00-time.header"
@@ -64,11 +69,14 @@ def test_xarray_backend_open_dataarray_tchw():
         engine="rumi",
         device_id=0,
     ) as da:
+        # da=dataarray
         assert isinstance(da.data, cp.ndarray)
-        assert da.sizes == {"time": 24, "band": 1, "y": 721, "x": 1440}
+        assert da.dtype == "uint16"
+        assert da.name == "t2m"
+        assert da.sizes == {"time": 24, "y": 721, "x": 1440}
         assert all(da.time.dt.date == dt.date(2023, 1, 15))  # ensure .dt accessor works
         assert da.x.min() == 0
         assert da.x.max() == 1439
         assert da.y.min() == 0
         assert da.y.max() == 720
-        assert da.dtype == "uint16"
+        assert da.attrs == {"description": "2 metre air temperature", "unit": "K"}

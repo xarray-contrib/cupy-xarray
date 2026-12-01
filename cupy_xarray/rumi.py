@@ -80,16 +80,33 @@ class RumiBackendEntrypoint(BackendEntrypoint):
 
         info = rumi.info(source=filename_or_obj, header=header)
         # Band/Channel coordinates
+        data_vars: dict[str, xr.DataArray] = {}
         match array.ndim:
             case 3:
                 bands, height, width = array.shape
-                bc_coords = {"band": np.arange(bands, dtype=np.uint8)}
+                t_coords = {}  # set time coords in DataArray?
+                for i, band_info in enumerate(info.bands):
+                    # e.g. 'B2, Blue, 496.6nm (S2A) / 492.1nm (S2B)'
+                    band_name, band_desc, band_wave = band_info.split(", ")
+                    data_vars[band_name] = xr.DataArray(
+                        data=array[i],
+                        dims=["y", "x"],
+                        attrs={
+                            "eo:common_name": band_desc.lower(),
+                            "eo:center_wavelength": band_wave,
+                        },
+                    )
             case 4:
                 time, bands, height, width = array.shape
-                bc_coords = {
-                    "time": pd.Series(info.time),
-                    "band": np.arange(bands, dtype=np.uint8),
-                }
+                t_coords = {"time": pd.Series(info.time)}
+                for i, var_info in enumerate(info.bands):
+                    # e.g. 't2m, 2 metre air temperature, K'
+                    var_name, var_desc, var_unit = var_info.split(", ")
+                    data_vars[var_name] = xr.DataArray(
+                        data=array[:, i],
+                        dims=["time", "y", "x"],
+                        attrs={"description": var_desc, "unit": var_unit},
+                    )
         # Height/Width coordinates
         try:
             affine = Affine(*info.transform)
@@ -100,13 +117,12 @@ class RumiBackendEntrypoint(BackendEntrypoint):
         except TypeError:  # missing Affine transform
             xy_coords = {"y": np.arange(height), "x": np.arange(width)}
 
-        dataarray: xr.DataArray = xr.DataArray(
-            data=array,
-            coords=xr.Coordinates(coords={**bc_coords, **xy_coords}),
-            name=None,
+        dataset: xr.Dataset = xr.Dataset(
+            data_vars=data_vars,
+            coords={**t_coords, **xy_coords},
             attrs=None,
         )
-        return dataarray.to_dataset(name="raster")
+        return dataset
 
     def guess_can_open(self, filename_or_obj):
         try:
