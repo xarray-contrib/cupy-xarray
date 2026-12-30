@@ -4,8 +4,8 @@ channels:
 dependencies:
   - cupy-core!=14.0.0,!=14.0.1 # https://github.com/cupy/cupy/issues/9777
   - pip
-  - python=3.10
-  - sphinx
+  - python=3.11
+  - sphinx>=9.0
   - sphinx-design
   - sphinx-copybutton
   - sphinx-autosummary-accessors
