@@ -6,7 +6,7 @@ dependencies:
   - pip
   - python=3.14
   - rasterix
-  - sphinx
+  - sphinx>=9.0
   - sphinx-design
   - sphinx-copybutton
   - sphinx-autosummary-accessors
