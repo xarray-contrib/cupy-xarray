@@ -128,7 +128,7 @@ class CupyDataArrayAccessor:
 
         Returns
         -------
-        array : cp.ndarray
+        array : cupy.ndarray
             The DataArray's underlying cupy array.
         """
         return self.da.data.get()
