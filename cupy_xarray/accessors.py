@@ -37,7 +37,7 @@ class CupyDataArrayAccessor:
     Methods and attributes can be accessed through the `.cupy` attribute.
     """
 
-    def __init__(self, da):
+    def __init__(self, da: DataArray):
         self.da = da
 
     @property
@@ -122,7 +122,15 @@ class CupyDataArrayAccessor:
             )
         return self.da.as_numpy()
 
-    def get(self):
+    def get(self) -> cp.ndarray:
+        """
+        Retrieves the DataArray's underlying data as a cupy array.
+
+        Returns
+        -------
+        array : cp.ndarray
+            The DataArray's underlying cupy array.
+        """
         return self.da.data.get()
 
 
