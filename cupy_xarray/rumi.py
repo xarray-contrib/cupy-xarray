@@ -79,12 +79,23 @@ class RumiBackendEntrypoint(BackendEntrypoint):
             array: cp.ndarray = cp.from_dlpack(dlpack)
 
         info = rumi.info(source=filename_or_obj, header=header)
+        # Time coordinates
+        match info.time_kind:
+            case "interval":
+                assert info.time_count == 1, info.time_count
+                left, right = info.time[0]
+                t_coords = {
+                    "time": pd.IntervalIndex.from_arrays(
+                        left=[pd.Timestamp(left)], right=[pd.Timestamp(right)]
+                    )
+                }
+            case "instant":
+                t_coords = {"time": pd.Series(info.time)}
         # Band/Channel coordinates
         data_vars: dict[str, xr.DataArray] = {}
         match array.ndim:
             case 3:
                 bands, height, width = array.shape
-                t_coords = {}  # set time coords in DataArray?
                 for i, band_info in enumerate(info.bands):
                     # e.g. 'B2, Blue, 496.6nm (S2A) / 492.1nm (S2B)',
                     #      'VH, vertical transmit, horizontal receive backscatter, dB'
@@ -96,10 +107,9 @@ class RumiBackendEntrypoint(BackendEntrypoint):
                             "description": band_desc,
                             "raster:sampling": ("point" if info.pixel_is_point else "area"),
                         },
-                    )
+                    ).expand_dims(dim="time", axis=0)
             case 4:
                 time, bands, height, width = array.shape
-                t_coords = {"time": pd.Series(info.time)}
                 for i, var_info in enumerate(info.bands):
                     # e.g. 't2m, 2 metre air temperature, K'
                     var_name, var_desc = var_info.split(", ", maxsplit=1)
@@ -117,13 +127,16 @@ class RumiBackendEntrypoint(BackendEntrypoint):
             index = rasterix.RasterIndex.from_transform(
                 affine=affine, width=width, height=height, crs=info.crs
             )
-            xy_coords = xr.Coordinates.from_xindex(index=index)
+            _xy_coords = xr.Coordinates.from_xindex(index=index)
+            yx_coords = xr.Coordinates(
+                coords={"y": _xy_coords.variables["y"], "x": _xy_coords.variables["x"]}
+            )
         except TypeError:  # missing Affine transform
-            xy_coords = {"y": np.arange(height), "x": np.arange(width)}
+            yx_coords = {"y": np.arange(height), "x": np.arange(width)}
 
         dataset: xr.Dataset = xr.Dataset(
             data_vars=data_vars,
-            coords={**t_coords, **xy_coords},
+            coords=xr.Coordinates(coords={**t_coords, **yx_coords}),
             attrs=None,
         )
         return dataset

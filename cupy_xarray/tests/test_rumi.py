@@ -6,6 +6,7 @@ import datetime as dt
 from urllib.request import Request, urlopen
 
 import cupy as cp
+import pandas as pd
 import pytest
 import xarray as xr
 
@@ -39,8 +40,11 @@ def test_rumi_backend_open_dataset_sen2():
     ) as ds:
         assert isinstance(ds.to_array().data, cp.ndarray)
         assert ds.to_array().dtype == "uint16"
-        assert ds.sizes == {"y": 512, "x": 512}
+        assert ds.sizes == {"time": 1, "y": 512, "x": 512}
         assert ds.data_vars.keys() == {"B2", "B3", "B4", "B8"}
+        assert ds.time.data[0] == pd.Interval(
+            pd.Timestamp("2023-01-01"), pd.Timestamp("2024-01-01")
+        )
         assert ds.x.min() == 384425.0
         assert ds.x.max() == 389535.0
         assert ds.y.min() == 3947065.0
@@ -69,8 +73,11 @@ def test_rumi_backend_open_dataset_sen1():
     ) as ds:
         assert isinstance(ds.to_array().data, cp.ndarray)
         assert ds.to_array().dtype == "int16"
-        assert ds.sizes == {"y": 512, "x": 512}
+        assert ds.sizes == {"time": 1, "y": 512, "x": 512}
         assert ds.data_vars.keys() == {"VV", "VH"}
+        assert ds.time.data[0] == pd.Interval(
+            pd.Timestamp("2023-01-01"), pd.Timestamp("2024-01-01")
+        )
         assert ds.x.min() == 0
         assert ds.x.max() == 511
         assert ds.y.min() == 0
